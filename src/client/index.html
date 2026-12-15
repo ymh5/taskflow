@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TaskFlow - 轻量全栈任务看板</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-badge">TF</span>
+        <div>
+          <h1>TaskFlow</h1>
+          <p class="subtitle">企业级开发流程实战项目 · v0.1 MVP</p>
+        </div>
+      </div>
+      <div id="status-pill" class="status-pill">连接中...</div>
+    </header>
+
+    <main class="container">
+      <section class="composer-card">
+        <form id="task-form" class="task-form">
+          <input
+            id="task-title"
+            type="text"
+            maxlength="100"
+            placeholder="输入新的任务或备忘，例如：学习 Git 分支合并流程..."
+            autocomplete="off"
+            required
+          />
+          <select id="task-status" aria-label="初始状态">
+            <option value="todo">待办</option>
+            <option value="in_progress">进行中</option>
+            <option value="done">已完成</option>
+          </select>
+          <button type="submit">添加任务</button>
+        </form>
+        <p id="form-error" class="form-error" hidden></p>
+      </section>
+
+      <section class="board" aria-label="任务看板">
+        <div class="column" data-status="todo">
+          <div class="column-header">
+            <h2>待办</h2>
+            <span class="count" id="count-todo">0</span>
+          </div>
+          <ul class="task-list" id="list-todo"></ul>
+        </div>
+
+        <div class="column" data-status="in_progress">
+          <div class="column-header">
+            <h2>进行中</h2>
+            <span class="count" id="count-in_progress">0</span>
+          </div>
+          <ul class="task-list" id="list-in_progress"></ul>
+        </div>
+
+        <div class="column" data-status="done">
+          <div class="column-header">
+            <h2>已完成</h2>
+            <span class="count" id="count-done">0</span>
+          </div>
+          <ul class="task-list" id="list-done"></ul>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
