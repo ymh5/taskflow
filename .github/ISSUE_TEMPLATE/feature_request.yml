@@ -1,0 +1,23 @@
+name: 功能需求 (Feature Request)
+description: 提出一个新功能或体验改进建议
+title: '[Feat]: '
+labels: ['enhancement']
+body:
+  - type: textarea
+    id: background
+    attributes:
+      label: 需求背景 / 痛点
+      description: 为什么要做这个功能？它解决什么问题？
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 期望方案与验收标准
+      description: 列出该功能完成后需要满足的条件（Acceptance Criteria）
+      value: |
+        - [ ] 后端 API 支持...
+        - [ ] 前端界面支持...
+        - [ ] 补充对应单元测试
+    validations:
+      required: true

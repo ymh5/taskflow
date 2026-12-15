@@ -1,0 +1,31 @@
+name: Bug 反馈
+description: 反馈一个功能异常或错误
+title: '[Bug]: '
+labels: ['bug']
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: 问题描述
+      description: 简明扼要地描述遇到了什么问题
+      placeholder: 例如：点击添加任务后列表没有刷新
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      description: 列出可以稳定复现该问题的操作步骤
+      value: |
+        1. 启动服务 `npm run dev`
+        2. 打开首页并执行...
+        3. 观察到...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望行为
+      description: 正常情况下应该发生什么？
+    validations:
+      required: true
