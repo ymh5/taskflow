@@ -1,4 +1,4 @@
-import type { Task, TaskStatus } from '../shared/types.js';
+import type { Task, TaskStatus, UpdateTaskInput } from '../shared/types.js';
 
 const form = document.getElementById('task-form') as HTMLFormElement;
 const titleInput = document.getElementById('task-title') as HTMLInputElement;
@@ -18,6 +18,15 @@ const counts: Record<TaskStatus, HTMLSpanElement> = {
   done: document.getElementById('count-done') as HTMLSpanElement,
 };
 
+const STATUS_LABELS: Record<TaskStatus, string> = {
+  todo: '待办',
+  in_progress: '进行中',
+  done: '已完成',
+};
+
+let editingTaskId: string | null = null;
+let currentTasks: Task[] = [];
+
 function showError(message: string): void {
   errorEl.textContent = message;
   errorEl.hidden = !message;
@@ -33,7 +42,142 @@ function formatTime(iso: string): string {
   });
 }
 
+async function updateTask(id: string, input: UpdateTaskInput): Promise<void> {
+  showError('');
+  try {
+    const res = await fetch(`/api/tasks/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    });
+
+    if (!res.ok) {
+      const errData = (await res.json()) as { error?: string };
+      showError(errData.error ?? '更新任务失败');
+      return;
+    }
+
+    editingTaskId = null;
+    await fetchTasks();
+  } catch {
+    showError('网络错误，更新任务失败');
+  }
+}
+
+async function deleteTask(id: string): Promise<void> {
+  showError('');
+  try {
+    const res = await fetch(`/api/tasks/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    });
+
+    if (!res.ok) {
+      const errData = (await res.json()) as { error?: string };
+      showError(errData.error ?? '删除任务失败');
+      return;
+    }
+
+    if (editingTaskId === id) {
+      editingTaskId = null;
+    }
+    await fetchTasks();
+  } catch {
+    showError('网络错误，删除任务失败');
+  }
+}
+
+function createTaskCard(task: Task): HTMLLIElement {
+  const li = document.createElement('li');
+  li.className = 'task-card';
+
+  if (editingTaskId === task.id) {
+    const editRow = document.createElement('div');
+    editRow.className = 'edit-row';
+
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'edit-input';
+    input.maxLength = 100;
+    input.value = task.title;
+
+    const saveBtn = document.createElement('button');
+    saveBtn.type = 'button';
+    saveBtn.className = 'action-btn';
+    saveBtn.textContent = '保存';
+    saveBtn.addEventListener('click', () => {
+      const nextTitle = input.value.trim();
+      if (!nextTitle) {
+        showError('任务标题不能为空');
+        return;
+      }
+      void updateTask(task.id, { title: nextTitle });
+    });
+
+    const cancelBtn = document.createElement('button');
+    cancelBtn.type = 'button';
+    cancelBtn.className = 'action-btn';
+    cancelBtn.textContent = '取消';
+    cancelBtn.addEventListener('click', () => {
+      editingTaskId = null;
+      renderTasks(currentTasks);
+    });
+
+    editRow.append(input, saveBtn, cancelBtn);
+    li.appendChild(editRow);
+  } else {
+    const title = document.createElement('div');
+    title.className = 'task-title';
+    title.textContent = task.title;
+    li.appendChild(title);
+  }
+
+  const meta = document.createElement('div');
+  meta.className = 'task-meta';
+  meta.textContent = task.updatedAt
+    ? `更新于 ${formatTime(task.updatedAt)}`
+    : `创建于 ${formatTime(task.createdAt)}`;
+
+  const actions = document.createElement('div');
+  actions.className = 'task-actions';
+
+  const select = document.createElement('select');
+  select.className = 'task-status-select';
+  select.setAttribute('aria-label', '切换任务状态');
+  for (const status of ['todo', 'in_progress', 'done'] as const) {
+    const option = document.createElement('option');
+    option.value = status;
+    option.textContent = STATUS_LABELS[status];
+    option.selected = task.status === status;
+    select.appendChild(option);
+  }
+  select.addEventListener('change', () => {
+    void updateTask(task.id, { status: select.value as TaskStatus });
+  });
+
+  const editBtn = document.createElement('button');
+  editBtn.type = 'button';
+  editBtn.className = 'action-btn';
+  editBtn.textContent = '编辑';
+  editBtn.addEventListener('click', () => {
+    editingTaskId = task.id;
+    renderTasks(currentTasks);
+  });
+
+  const deleteBtn = document.createElement('button');
+  deleteBtn.type = 'button';
+  deleteBtn.className = 'action-btn danger';
+  deleteBtn.textContent = '删除';
+  deleteBtn.addEventListener('click', () => {
+    void deleteTask(task.id);
+  });
+
+  actions.append(select, editBtn, deleteBtn);
+  li.append(meta, actions);
+  return li;
+}
+
 function renderTasks(tasks: Task[]): void {
+  currentTasks = tasks;
   const grouped: Record<TaskStatus, Task[]> = {
     todo: [],
     in_progress: [],
@@ -59,19 +203,7 @@ function renderTasks(tasks: Task[]): void {
     }
 
     for (const task of items) {
-      const li = document.createElement('li');
-      li.className = 'task-card';
-
-      const title = document.createElement('div');
-      title.className = 'task-title';
-      title.textContent = task.title;
-
-      const meta = document.createElement('div');
-      meta.className = 'task-meta';
-      meta.textContent = `创建于 ${formatTime(task.createdAt)}`;
-
-      li.append(title, meta);
-      listEl.appendChild(li);
+      listEl.appendChild(createTaskCard(task));
     }
   }
 }

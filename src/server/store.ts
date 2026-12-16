@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import type { CreateTaskInput, Task, TaskStatus } from '../shared/types.js';
+import type { CreateTaskInput, Task, TaskStatus, UpdateTaskInput } from '../shared/types.js';
 
 const DEFAULT_DATA_PATH = path.resolve(process.cwd(), 'data', 'tasks.json');
 
@@ -60,6 +60,35 @@ export class TaskStore {
     tasks.unshift(newTask);
     await this.save(tasks);
     return newTask;
+  }
+
+  async update(id: string, input: UpdateTaskInput): Promise<Task | null> {
+    const tasks = await this.list();
+    const index = tasks.findIndex((task) => task.id === id);
+    if (index === -1) {
+      return null;
+    }
+
+    const current = tasks[index]!;
+    const updated: Task = {
+      ...current,
+      title: input.title !== undefined ? input.title.trim() : current.title,
+      status: input.status ?? current.status,
+      updatedAt: new Date().toISOString(),
+    };
+    tasks[index] = updated;
+    await this.save(tasks);
+    return updated;
+  }
+
+  async remove(id: string): Promise<boolean> {
+    const tasks = await this.list();
+    const nextTasks = tasks.filter((task) => task.id !== id);
+    if (nextTasks.length === tasks.length) {
+      return false;
+    }
+    await this.save(nextTasks);
+    return true;
   }
 
   private async save(tasks: Task[]): Promise<void> {

@@ -62,4 +62,57 @@ describe('TaskFlow API', () => {
       .send({ title: '合法标题', status: 'unknown' });
     expect(invalidStatusRes.status).toBe(400);
   });
+
+  it('PATCH /api/tasks/:id 可以更新任务标题与状态', async () => {
+    const app = createApp(new TaskStore(dataFile));
+
+    const created = await request(app).post('/api/tasks').send({ title: '待修改任务' });
+    const id = created.body.task.id as string;
+
+    const patchRes = await request(app)
+      .patch(`/api/tasks/${id}`)
+      .send({ title: '已完成任务', status: 'done' });
+
+    expect(patchRes.status).toBe(200);
+    expect(patchRes.body.task.title).toBe('已完成任务');
+    expect(patchRes.body.task.status).toBe('done');
+    expect(patchRes.body.task.updatedAt).toBeTruthy();
+
+    const listRes = await request(app).get('/api/tasks');
+    expect(listRes.body.tasks[0].title).toBe('已完成任务');
+    expect(listRes.body.tasks[0].status).toBe('done');
+  });
+
+  it('PATCH /api/tasks/:id 校验非法参数与不存在的任务', async () => {
+    const app = createApp(new TaskStore(dataFile));
+
+    const emptyBodyRes = await request(app).patch('/api/tasks/seed-1').send({});
+    expect(emptyBodyRes.status).toBe(400);
+
+    const emptyTitleRes = await request(app).patch('/api/tasks/seed-1').send({ title: '  ' });
+    expect(emptyTitleRes.status).toBe(400);
+
+    const invalidStatusRes = await request(app)
+      .patch('/api/tasks/seed-1')
+      .send({ status: 'archived' });
+    expect(invalidStatusRes.status).toBe(400);
+
+    const notFoundRes = await request(app)
+      .patch('/api/tasks/non-existent-id')
+      .send({ status: 'done' });
+    expect(notFoundRes.status).toBe(404);
+  });
+
+  it('DELETE /api/tasks/:id 可以删除任务并在重复删除时返回 404', async () => {
+    const app = createApp(new TaskStore(dataFile));
+
+    const created = await request(app).post('/api/tasks').send({ title: '临时任务' });
+    const id = created.body.task.id as string;
+
+    const delRes = await request(app).delete(`/api/tasks/${id}`);
+    expect(delRes.status).toBe(204);
+
+    const delAgainRes = await request(app).delete(`/api/tasks/${id}`);
+    expect(delAgainRes.status).toBe(404);
+  });
 });

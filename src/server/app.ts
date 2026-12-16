@@ -57,6 +57,65 @@ export function createApp(store: TaskStore = new TaskStore()): Express {
     }
   });
 
+  app.patch('/api/tasks/:id', async (req: Request, res: Response) => {
+    const id = String(req.params.id ?? '');
+    const body = req.body as { title?: unknown; status?: unknown };
+
+    const updateInput: { title?: string; status?: TaskStatus } = {};
+
+    if (body.title !== undefined) {
+      if (typeof body.title !== 'string' || !body.title.trim()) {
+        res.status(400).json({ error: '任务标题不能为空' });
+        return;
+      }
+      if (body.title.trim().length > 100) {
+        res.status(400).json({ error: '任务标题不能超过 100 个字符' });
+        return;
+      }
+      updateInput.title = body.title.trim();
+    }
+
+    if (body.status !== undefined) {
+      if (typeof body.status !== 'string' || !VALID_STATUSES.has(body.status as TaskStatus)) {
+        res.status(400).json({ error: '无效的任务状态' });
+        return;
+      }
+      updateInput.status = body.status as TaskStatus;
+    }
+
+    if (updateInput.title === undefined && updateInput.status === undefined) {
+      res.status(400).json({ error: '请至少提供需要更新的标题或状态' });
+      return;
+    }
+
+    try {
+      const updated = await store.update(id, updateInput);
+      if (!updated) {
+        res.status(404).json({ error: '任务不存在' });
+        return;
+      }
+      res.json({ task: updated });
+    } catch (error) {
+      console.error('Failed to update task:', error);
+      res.status(500).json({ error: '更新任务失败' });
+    }
+  });
+
+  app.delete('/api/tasks/:id', async (req: Request, res: Response) => {
+    const id = String(req.params.id ?? '');
+    try {
+      const removed = await store.remove(id);
+      if (!removed) {
+        res.status(404).json({ error: '任务不存在' });
+        return;
+      }
+      res.status(204).send();
+    } catch (error) {
+      console.error('Failed to delete task:', error);
+      res.status(500).json({ error: '删除任务失败' });
+    }
+  });
+
   const clientDistDir = path.resolve(process.cwd(), 'dist', 'client');
   if (fs.existsSync(clientDistDir)) {
     app.use(express.static(clientDistDir));

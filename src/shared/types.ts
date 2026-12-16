@@ -5,9 +5,15 @@ export interface Task {
   title: string;
   status: TaskStatus;
   createdAt: string;
+  updatedAt?: string;
 }
 
 export interface CreateTaskInput {
   title: string;
+  status?: TaskStatus;
+}
+
+export interface UpdateTaskInput {
+  title?: string;
   status?: TaskStatus;
 }
